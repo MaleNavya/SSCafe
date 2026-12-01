@@ -21,6 +21,38 @@ namespace SSCafe.MenuManagement.Infrastructure.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("SSCafe.UserManagement.Domain.Entities.HomeBanner", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("BackgroundImage")
+                        .HasColumnType("text");
+
+                    b.Property<string>("ButtonLink")
+                        .HasColumnType("text");
+
+                    b.Property<string>("ButtonText")
+                        .HasColumnType("text");
+
+                    b.Property<string>("CoffeeImage")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Heading")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("SubHeading")
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("HomeBanners");
+                });
+
             modelBuilder.Entity("SSCafe.UserManagement.Domain.Entities.Menu", b =>
                 {
                     b.Property<int>("Id")

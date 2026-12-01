@@ -11,5 +11,6 @@ namespace SSCafe.UserManagement.Infrastructure.Data
         }
 
         public DbSet<Menu> Menus => Set<Menu>();
+        public DbSet<HomeBanner> HomeBanners => Set<HomeBanner>();
     }
 }
