@@ -1,40 +1,74 @@
 using Microsoft.EntityFrameworkCore;
+using SSCafe.MenuManagement.Application.Interfaces;
+using SSCafe.MenuManagement.Application.Services;
+using SSCafe.MenuManagement.Domain.Interfaces;
+using SSCafe.MenuManagement.Infrastructure.Repositories;
+using SSCafe.UserManagement.Application.Services;
 using SSCafe.UserManagement.Domain.Interfaces;
 using SSCafe.UserManagement.Infrastructure.Data;
 using SSCafe.UserManagement.Infrastructure.Repositories;
-using SSCafe.UserManagement.Application.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Register Controllers
 builder.Services.AddControllers();
 
-// Register Swagger
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
-// Register PostgreSQL Database
+// DATABASE - PostgreSQL
+var connectionString = builder.Configuration
+    .GetConnectionString("DefaultConnection");
+
+if (string.IsNullOrWhiteSpace(connectionString))
+{
+    throw new InvalidOperationException(
+        "DefaultConnection is missing from appsettings.json");
+}
+
 builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseNpgsql(
-        builder.Configuration.GetConnectionString("DefaultConnection")
-    ));
-builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseNpgsql(
-        builder.Configuration.GetConnectionString("DefaultConnection")
-    ));
+    options.UseNpgsql(connectionString));
 
+// CORS
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("ReactPolicy", policy =>
+    {
+        policy
+            .WithOrigins(
+                "http://localhost:5173",
+                "https://localhost:5174",
+                "http://localhost:3000",
+                "https://localhost:3000"
+            )
+            .AllowAnyHeader()
+            .AllowAnyMethod();
+    });
+});
 
-
-// Register Repository
+// REPOSITORIES
 builder.Services.AddScoped<IMenuRepository, MenuRepository>();
 builder.Services.AddScoped<IHomeBannerRepository, HomeBannerRepository>();
+builder.Services.AddScoped<IHeroBanner, HeroBannerRepository>();
+builder.Services.AddScoped<IReviewRepository, ReviewRepository>();
+builder.Services.AddScoped<IAboutRepository, AboutRepository>();
+builder.Services.AddScoped<IAboutFeatureRepository, AboutFeatureRepository>();
 
-// Register Service
+// SERVICES
 builder.Services.AddScoped<MenuService>();
+builder.Services.AddScoped<HeroBannerService>();
+builder.Services.AddScoped<ReviewService>();
+builder.Services.AddScoped<AboutService>();
+builder.Services.AddScoped<AboutFeatureService>();
 
 var app = builder.Build();
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider
+        .GetRequiredService<AppDbContext>();
 
-// Enable Swagger
+    Console.WriteLine("AppDbContext resolved successfully!");
+}
+
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
@@ -42,7 +76,14 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+app.UseRouting();
+
+app.UseCors("ReactPolicy");
+
+app.UseAuthentication();
 app.UseAuthorization();
+
 app.MapControllers();
 
 app.Run();
