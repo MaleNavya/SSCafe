@@ -6,6 +6,18 @@ using MMLib.SwaggerForOcelot.Middleware;
 using System.Net;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("AllowVercel", policy =>
+    {
+        policy.WithOrigins(
+            "https://s-scafe-frontened-zn1b.vercel.app"
+        )
+        .AllowAnyHeader()
+        .AllowAnyMethod()
+        .AllowCredentials();
+    });
+});
 
 // Load Ocelot configuration
 builder.Configuration.AddJsonFile(
@@ -53,6 +65,7 @@ builder.Services.AddOcelot(builder.Configuration);
 
 // Build application
 var app = builder.Build();
+app.UseCors("AllowVercel");
 
 // Enable CORS
 app.UseCors("ReactClient");
