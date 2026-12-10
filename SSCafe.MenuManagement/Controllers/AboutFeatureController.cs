@@ -2,9 +2,9 @@
 using SSCafe.MenuManagement.Application.DTOs;
 using SSCafe.MenuManagement.Application.Services;
 
-namespace SSCafe.MenuManagement.API.Controllers
+namespace SSCafe.MenuManagement.Controllers
 {
-    [Route("gateway/menu/[controller]")]
+    [Route("api/[controller]")]
     [ApiController]
     public class AboutFeatureController : ControllerBase
     {

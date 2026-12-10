@@ -17,5 +17,6 @@ namespace SSCafe.UserManagement.Infrastructure.Data
         public DbSet<Review> Reviews => Set<Review>();
         public DbSet<About> Abouts => Set<About>();
         public DbSet<AboutFeature> AboutFeatures => Set<AboutFeature>();
+        public DbSet<BookATable> BookATables => Set<BookATable>();
     }
 }

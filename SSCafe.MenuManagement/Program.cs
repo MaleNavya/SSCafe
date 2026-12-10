@@ -52,6 +52,9 @@ builder.Services.AddScoped<IHeroBanner, HeroBannerRepository>();
 builder.Services.AddScoped<IReviewRepository, ReviewRepository>();
 builder.Services.AddScoped<IAboutRepository, AboutRepository>();
 builder.Services.AddScoped<IAboutFeatureRepository, AboutFeatureRepository>();
+builder.Services.AddScoped<IBookATableRepository, BookATableRepository>();
+
+
 
 // SERVICES
 builder.Services.AddScoped<MenuService>();
@@ -59,6 +62,7 @@ builder.Services.AddScoped<HeroBannerService>();
 builder.Services.AddScoped<ReviewService>();
 builder.Services.AddScoped<AboutService>();
 builder.Services.AddScoped<AboutFeatureService>();
+builder.Services.AddScoped< BookATableService>();
 
 var app = builder.Build();
 using (var scope = app.Services.CreateScope())
