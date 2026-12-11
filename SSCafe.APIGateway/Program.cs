@@ -6,11 +6,14 @@ using MMLib.SwaggerForOcelot.Middleware;
 using System.Net;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// CORS configuration
 builder.Services.AddCors(options =>
 {
-    options.AddPolicy("AllowVercel", policy =>
+    options.AddPolicy("AllowFrontend", policy =>
     {
         policy.WithOrigins(
+            "http://localhost:5173",
             "https://s-scafe-frontened-zn1b.vercel.app"
         )
         .AllowAnyHeader()
@@ -29,9 +32,9 @@ builder.Configuration.AddJsonFile(
 // Register controllers
 builder.Services.AddControllers();
 
-// Swagger configuration for downstream APIs
 builder.Services.AddEndpointsApiExplorer();
 
+// Swagger configuration
 builder.Services.AddSwaggerForOcelot(
     builder.Configuration
 );
@@ -42,21 +45,8 @@ builder.Services.ConfigureHttpClientDefaults(http =>
     http.ConfigureHttpClient(client =>
     {
         client.DefaultRequestVersion = HttpVersion.Version11;
-
         client.DefaultVersionPolicy =
             HttpVersionPolicy.RequestVersionExact;
-    });
-});
-
-// CORS configuration
-builder.Services.AddCors(options =>
-{
-    options.AddPolicy("ReactClient", policy =>
-    {
-        policy
-            .WithOrigins("http://localhost:5173")
-            .AllowAnyHeader()
-            .AllowAnyMethod();
     });
 });
 
@@ -65,24 +55,21 @@ builder.Services.AddOcelot(builder.Configuration);
 
 // Build application
 var app = builder.Build();
-app.UseCors("AllowVercel");
 
 // Enable CORS
-app.UseCors("ReactClient");
+app.UseCors("AllowFrontend");
 
 // Root endpoint
 app.MapGet("/", () =>
-    Results.Redirect("/swagger")
-);
-
-// Swagger UI for User and Menu Management
-if (app.Environment.IsDevelopment())
 {
-    app.UseSwaggerForOcelotUI(options =>
-    {
-        options.PathToSwaggerGenerator = "/swagger/docs";
-    });
-}
+    return Results.Redirect("/swagger");
+});
+
+// Swagger UI - enabled in Production also
+app.UseSwaggerForOcelotUI(options =>
+{
+    options.PathToSwaggerGenerator = "/swagger/docs";
+});
 
 // Ocelot middleware
 await app.UseOcelot();
