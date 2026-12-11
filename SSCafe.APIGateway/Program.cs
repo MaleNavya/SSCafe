@@ -23,8 +23,11 @@ builder.Services.AddCors(options =>
 });
 
 // Load Ocelot configuration
-builder.Configuration
-    .AddJsonFile("ocelot.json", optional: false, reloadOnChange: true);
+builder.Configuration.AddJsonFile(
+    "ocelot.json",
+    optional: false,
+    reloadOnChange: true
+);
 
 // Register controllers
 builder.Services.AddControllers();
