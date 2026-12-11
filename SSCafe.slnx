@@ -1,8 +1,4 @@
 <Solution>
-  <Folder Name="/Solution Items/">
-    <File Path=".dockerignore" />
-    <File Path="Dockerfile" />
-  </Folder>
   <Project Path="SSCafe.APIGateway/SSCafe.APIGateway.csproj" />
   <Project Path="SSCafe.MenuManagement.Application/SSCafe.MenuManagement.Application.csproj" />
   <Project Path="SSCafe.MenuManagement.Domain/SSCafe.MenuManagement.Domain.csproj" />
