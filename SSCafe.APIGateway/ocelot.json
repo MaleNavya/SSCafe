@@ -60,6 +60,7 @@
     }
   ],
   "GlobalConfiguration": {
-    "BaseUrl": "http://localhost:5000"
+    "BaseUrl": "http://localhost:5000",
+    "BaseUrl": "https://sssafe.onrender.com"
   }
 }
