@@ -60,7 +60,6 @@
     }
   ],
   "GlobalConfiguration": {
-    "BaseUrl": "http://localhost:5000",
-   
+    "BaseUrl": "https://sscafe.onrender.com"
   }
 }

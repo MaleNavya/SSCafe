@@ -7,7 +7,6 @@ using System.Net;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// CORS configuration
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowFrontend", policy =>
@@ -22,24 +21,19 @@ builder.Services.AddCors(options =>
     });
 });
 
-// Load Ocelot configuration
 builder.Configuration.AddJsonFile(
     "ocelot.json",
     optional: false,
     reloadOnChange: true
 );
 
-// Register controllers
 builder.Services.AddControllers();
-
 builder.Services.AddEndpointsApiExplorer();
 
-// Swagger configuration
 builder.Services.AddSwaggerForOcelot(
     builder.Configuration
 );
 
-// Configure HTTP Client
 builder.Services.ConfigureHttpClientDefaults(http =>
 {
     http.ConfigureHttpClient(client =>
@@ -50,28 +44,31 @@ builder.Services.ConfigureHttpClientDefaults(http =>
     });
 });
 
-// Register Ocelot API Gateway
 builder.Services.AddOcelot(builder.Configuration);
 
-// Build application
 var app = builder.Build();
 
-// Enable CORS
 app.UseCors("AllowFrontend");
 
-// Root endpoint
-app.MapGet("/", () =>
+// Handle root URL before Ocelot
+app.Use(async (context, next) =>
 {
-    return Results.Redirect("/swagger");
+    if (context.Request.Path == "/")
+    {
+        context.Response.Redirect("/swagger");
+        return;
+    }
+
+    await next();
 });
 
-// Swagger UI - enabled in Production also
+// Swagger UI
 app.UseSwaggerForOcelotUI(options =>
 {
     options.PathToSwaggerGenerator = "/swagger/docs";
 });
 
-// Ocelot middleware
+// Ocelot Gateway
 await app.UseOcelot();
 
 app.Run();
