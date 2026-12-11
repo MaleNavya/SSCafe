@@ -1,41 +1,34 @@
 
 using Ocelot.DependencyInjection;
 using Ocelot.Middleware;
-using MMLib.SwaggerForOcelot.DependencyInjection;
-using MMLib.SwaggerForOcelot.Middleware;
 using System.Net;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddCors(options =>
-{
-    options.AddPolicy("AllowFrontend", policy =>
-    {
-        policy.WithOrigins(
-            "http://localhost:5173",
-            "https://s-scafe-frontened-zn1b.vercel.app"
-        )
-        .AllowAnyHeader()
-        .AllowAnyMethod()
-        .AllowCredentials();
-    });
-});
+// Controllers
+builder.Services.AddControllers();
 
+// Load Ocelot configuration
 builder.Configuration.AddJsonFile(
     "ocelot.json",
     optional: false,
     reloadOnChange: true
 );
 
-builder.Services.AddControllers();
+// Swagger
 builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerForOcelot(builder.Configuration);
 
-builder.Services.AddSwaggerForOcelot(
-    builder.Configuration
-);
-
+// Configure HTTP client for downstream HTTPS APIs
 builder.Services.ConfigureHttpClientDefaults(http =>
 {
+    http.ConfigurePrimaryHttpMessageHandler(() =>
+        new HttpClientHandler
+        {
+            ServerCertificateCustomValidationCallback =
+                HttpClientHandler.DangerousAcceptAnyServerCertificateValidator
+        });
+
     http.ConfigureHttpClient(client =>
     {
         client.DefaultRequestVersion = HttpVersion.Version11;
@@ -44,18 +37,39 @@ builder.Services.ConfigureHttpClientDefaults(http =>
     });
 });
 
+// CORS configuration
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("ReactClient", policy =>
+    {
+        policy
+            .WithOrigins("http://localhost:5173")
+            .AllowAnyHeader()
+            .AllowAnyMethod();
+    });
+});
+
+// Register Ocelot ONLY ONCE
 builder.Services.AddOcelot(builder.Configuration);
 
+// Build application
 var app = builder.Build();
 
-app.UseCors("AllowFrontend");
+// CORS must be before Ocelot
+app.UseCors("ReactClient");
 
-// Handle root URL before Ocelot
+app.UseHttpsRedirection();
+
+app.UseAuthorization();
+
+app.MapControllers();
+
+// Redirect root to Swagger
 app.Use(async (context, next) =>
 {
     if (context.Request.Path == "/")
     {
-        context.Response.Redirect("/swagger");
+        context.Response.Redirect("/swagger/index.html");
         return;
     }
 
@@ -68,7 +82,7 @@ app.UseSwaggerForOcelotUI(options =>
     options.PathToSwaggerGenerator = "/swagger/docs";
 });
 
-// Ocelot Gateway
+// Ocelot must be the last middleware
 await app.UseOcelot();
 
 app.Run();

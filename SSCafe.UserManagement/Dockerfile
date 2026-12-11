@@ -1,17 +1,15 @@
-﻿
-FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
+﻿﻿FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+
 WORKDIR /src
 
 COPY . .
 
-RUN dotnet restore UserManagement/UserManagement.csproj
+RUN dotnet restore Backend/SSCafe/SSCafe.UserManagement/SSCafe.UserManagement.csproj
 
-RUN dotnet publish UserManagement/UserManagement.csproj \
-    -c Release \
-    -o /app/publish \
-    --no-restore
+RUN dotnet publish Backend/SSCafe/SSCafe.UserManagement/SSCafe.UserManagement.csproj -c Release -o /app/publish /p:UseAppHost=false
 
-FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS final
+FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
+
 WORKDIR /app
 
 COPY --from=build /app/publish .
@@ -20,4 +18,4 @@ ENV ASPNETCORE_URLS=http://+:10000
 
 EXPOSE 10000
 
-ENTRYPOINT ["dotnet", "UserManagement.dll"]
+ENTRYPOINT ["dotnet", "SSCafe.UserManagement.dll"]

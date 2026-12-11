@@ -1,17 +1,29 @@
+﻿
+# Build stage
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 
-FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
 WORKDIR /src
 
+# Copy gateway project
+COPY ["Backend/SSCafe/SSCafe.APIGateway/SSCafe.APIGateway.csproj", "Backend/SSCafe/SSCafe.APIGateway/"]
+
+# Restore dependencies
+RUN dotnet restore "Backend/SSCafe/SSCafe.APIGateway/SSCafe.APIGateway.csproj"
+
+# Copy source code
 COPY . .
 
-RUN dotnet restore "API Gateway/OcelotGateway.csproj"
+# Publish application
+WORKDIR /src/Backend/SSCafe/SSCafe.APIGateway
 
-RUN dotnet publish "API Gateway/OcelotGateway.csproj" \
+RUN dotnet publish "SSCafe.APIGateway.csproj" \
     -c Release \
     -o /app/publish \
-    --no-restore
+    /p:UseAppHost=false
 
-FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS final
+# Runtime stage
+FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
+
 WORKDIR /app
 
 COPY --from=build /app/publish .
@@ -20,4 +32,4 @@ ENV ASPNETCORE_URLS=http://+:10000
 
 EXPOSE 10000
 
-ENTRYPOINT ["dotnet", "OcelotGateway.dll"]
+ENTRYPOINT ["dotnet", "SSCafe.APIGateway.dll"]
