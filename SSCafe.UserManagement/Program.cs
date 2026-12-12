@@ -14,8 +14,13 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
-builder.Services.AddDbContext<AppDbContext>(options => options.UseNpgsql(builder.Configuration.GetConnectionString("SqlCon")));
 
+// Render PostgreSQL Database Configuration
+builder.Services.AddDbContext<AppDbContext>(options =>
+    options.UseNpgsql(
+        builder.Configuration.GetConnectionString("SqlCon")
+    )
+);
 
 // Register repositories
 builder.Services.AddScoped<IUserRepository, UserRepository>();
@@ -93,6 +98,33 @@ builder.Services.AddAuthorization();
 
 // Build application
 var app = builder.Build();
+
+// Test PostgreSQL Database Connection
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+
+    try
+    {
+        var connected = await db.Database.CanConnectAsync();
+
+        if (connected)
+        {
+            Console.WriteLine(
+                "Render PostgreSQL Connected Successfully!");
+        }
+        else
+        {
+            Console.WriteLine(
+                "PostgreSQL Connection Failed!");
+        }
+    }
+    catch (Exception ex)
+    {
+        Console.WriteLine(
+            "Database Connection Error: " + ex.Message);
+    }
+}
 
 // Development Configuration
 if (app.Environment.IsDevelopment())
