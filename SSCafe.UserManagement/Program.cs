@@ -180,10 +180,12 @@ app.MapControllers();
 
 // ==========================================
 // 13. ROOT URL REDIRECT TO SWAGGER
+// HIDDEN FROM SWAGGER DOCUMENTATION
 // ==========================================
 
 app.MapGet("/", () =>
-    Results.Redirect("/swagger/index.html"));
+    Results.Redirect("/swagger/index.html"))
+    .ExcludeFromDescription();
 
 // ==========================================
 // 14. RUN APPLICATION
