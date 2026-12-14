@@ -1,3 +1,5 @@
+using Amazon.Extensions.NETCore.Setup;
+using Amazon.S3;
 using Microsoft.EntityFrameworkCore;
 using SSCafe.MenuManagement.Application.Interfaces;
 using SSCafe.MenuManagement.Application.Services;
@@ -9,6 +11,11 @@ using SSCafe.UserManagement.Infrastructure.Data;
 using SSCafe.UserManagement.Infrastructure.Repositories;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddDefaultAWSOptions(
+    builder.Configuration.GetAWSOptions()
+);
+
+builder.Services.AddAWSService<IAmazonS3>();
 
 builder.Services.AddControllers();
 
@@ -53,6 +60,7 @@ builder.Services.AddScoped<IReviewRepository, ReviewRepository>();
 builder.Services.AddScoped<IAboutRepository, AboutRepository>();
 builder.Services.AddScoped<IAboutFeatureRepository, AboutFeatureRepository>();
 builder.Services.AddScoped<IBookATableRepository, BookATableRepository>();
+builder.Services.AddScoped<IS3Service, S3Service>();
 
 
 
@@ -63,6 +71,7 @@ builder.Services.AddScoped<ReviewService>();
 builder.Services.AddScoped<AboutService>();
 builder.Services.AddScoped<AboutFeatureService>();
 builder.Services.AddScoped< BookATableService>();
+
 
 var app = builder.Build();
 using (var scope = app.Services.CreateScope())

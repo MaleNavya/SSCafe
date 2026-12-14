@@ -10,18 +10,16 @@ using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// ==========================================
-// 1. CONTROLLERS AND SWAGGER
-// ==========================================
+// Render port
+var port = Environment.GetEnvironmentVariable("PORT") ?? "10000";
+builder.WebHost.UseUrls($"http://0.0.0.0:{port}");
 
+// 1. Controllers and Swagger
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
-// ==========================================
-// 2. POSTGRESQL DATABASE CONFIGURATION
-// ==========================================
-
+// 2. PostgreSQL
 var connectionString = builder.Configuration
     .GetConnectionString("DefaultConnection");
 
@@ -34,49 +32,35 @@ if (string.IsNullOrWhiteSpace(connectionString))
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(connectionString));
 
-// ==========================================
-// 3. REGISTER REPOSITORIES
-// ==========================================
-
+// 3. Repositories
 builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<IRoleRepository, RoleRepository>();
 builder.Services.AddScoped<IUserRoleRepository, UserRoleRepository>();
 
-// ==========================================
-// 4. REGISTER APPLICATION SERVICES
-// ==========================================
-
+// 4. Application services
 builder.Services.AddScoped<UserService>();
 builder.Services.AddScoped<RoleService>();
 builder.Services.AddScoped<UserRoleService>();
 builder.Services.AddScoped<AuthService>();
 
-// ==========================================
-// 5. CORS CONFIGURATION
-// ==========================================
-
+// 5. CORS
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("ReactPolicy", policy =>
     {
-        policy
-            .WithOrigins(
+        policy.WithOrigins(
                 "http://localhost:5173",
                 "http://localhost:5174",
                 "http://localhost:5197",
-                "http://localhost:3000"
-
-            // Add deployed React frontend URL here
+                "http://localhost:3000",
+                "https://YOUR-REACT-APP.onrender.com"
             )
             .AllowAnyHeader()
             .AllowAnyMethod();
     });
 });
 
-// ==========================================
-// 6. JWT AUTHENTICATION CONFIGURATION
-// ==========================================
-
+// 6. JWT configuration
 var jwtSettings = builder.Configuration.GetSection("Jwt");
 
 var jwtKey = jwtSettings["Key"];
@@ -88,13 +72,11 @@ if (string.IsNullOrWhiteSpace(jwtKey) ||
     string.IsNullOrWhiteSpace(audience))
 {
     throw new InvalidOperationException(
-        "JWT Key, Issuer or Audience is missing from configuration.");
+        "JWT Key, Issuer or Audience is missing.");
 }
 
-// Convert JWT key into bytes
 var key = Encoding.UTF8.GetBytes(jwtKey);
 
-// Validate signing key length
 if (key.Length < 32)
 {
     throw new InvalidOperationException(
@@ -118,33 +100,24 @@ builder.Services.AddAuthentication(options =>
             ValidateAudience = true,
             ValidateLifetime = true,
             ValidateIssuerSigningKey = true,
-
             ValidIssuer = issuer,
             ValidAudience = audience,
-
-            IssuerSigningKey =
-                new SymmetricSecurityKey(key),
-
+            IssuerSigningKey = new SymmetricSecurityKey(key),
             ClockSkew = TimeSpan.Zero
         };
 });
 
-// ==========================================
-// 7. AUTHORIZATION
-// ==========================================
-
+// 7. Authorization
 builder.Services.AddAuthorization();
 
-// ==========================================
-// 8. BUILD APPLICATION
-// ==========================================
-
+// 8. Build application
 var app = builder.Build();
 
-// ==========================================
-// 9. TEST POSTGRESQL DATABASE CONNECTION
-// ==========================================
+// 9. Swagger - enabled for Render deployment
+app.UseSwagger();
+app.UseSwaggerUI();
 
+// 10. Database connectivity check
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider
@@ -154,40 +127,20 @@ using (var scope = app.Services.CreateScope())
     {
         var connected = await db.Database.CanConnectAsync();
 
-        if (connected)
-        {
-            Console.WriteLine(
-                "Render PostgreSQL Connected Successfully!");
-        }
-        else
-        {
-            Console.WriteLine(
-                "PostgreSQL Connection Failed!");
-        }
+        Console.WriteLine(connected
+            ? "PostgreSQL Connected Successfully!"
+            : "PostgreSQL Connection Failed!");
     }
     catch (Exception ex)
     {
         Console.WriteLine(
-            "Database Connection Error: " + ex.Message);
+            "Database Connection Error: " + ex);
     }
 }
 
-// ==========================================
-// 10. SWAGGER CONFIGURATION
-// ==========================================
-
-if (app.Environment.IsDevelopment())
-{
-    app.UseSwagger();
-    app.UseSwaggerUI();
-}
-
-// ==========================================
-// 11. MIDDLEWARE CONFIGURATION
-// ==========================================
-
-app.UseHttpsRedirection();
-
+// 11. Middleware
+// Render terminates HTTPS at its proxy.
+// The container listens on HTTP.
 app.UseRouting();
 
 app.UseCors("ReactPolicy");
@@ -196,14 +149,20 @@ app.UseAuthentication();
 
 app.UseAuthorization();
 
-// ==========================================
-// 12. MAP CONTROLLERS
-// ==========================================
-
+// 12. Controllers
 app.MapControllers();
 
-// ==========================================
-// 13. RUN APPLICATION
-// ==========================================
+// 13. Root endpoint
+app.MapGet("/", () => Results.Ok(new
+{
+    Application = "SSCafe User Management API",
+    Status = "Running"
+}));
+
+// 14. Health endpoint
+app.MapGet("/health", () => Results.Ok(new
+{
+    Status = "Healthy"
+}));
 
 app.Run();
