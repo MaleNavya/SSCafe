@@ -161,31 +161,7 @@ app.UseSwaggerUI(options =>
 });
 
 // ==========================================
-// 11. POSTGRESQL CONNECTION CHECK
-// ==========================================
-
-using (var scope = app.Services.CreateScope())
-{
-    var db = scope.ServiceProvider
-        .GetRequiredService<AppDbContext>();
-
-    try
-    {
-        var connected = await db.Database.CanConnectAsync();
-
-        Console.WriteLine(connected
-            ? "PostgreSQL Connected Successfully!"
-            : "PostgreSQL Connection Failed!");
-    }
-    catch (Exception ex)
-    {
-        Console.WriteLine(
-            "Database Connection Error: " + ex);
-    }
-}
-
-// ==========================================
-// 12. MIDDLEWARE CONFIGURATION
+// 11. MIDDLEWARE CONFIGURATION
 // ==========================================
 
 app.UseRouting();
@@ -197,30 +173,20 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 // ==========================================
-// 13. MAP CONTROLLERS
+// 12. MAP CONTROLLERS
 // ==========================================
 
 app.MapControllers();
 
 // ==========================================
-// 14. ROOT URL REDIRECT TO SWAGGER
+// 13. ROOT URL REDIRECT TO SWAGGER
 // ==========================================
 
 app.MapGet("/", () =>
     Results.Redirect("/swagger/index.html"));
 
 // ==========================================
-// 15. HEALTH CHECK
-// ==========================================
-
-app.MapGet("/health", () =>
-    Results.Ok(new
-    {
-        Status = "Healthy"
-    }));
-
-// ==========================================
-// 16. RUN APPLICATION
+// 14. RUN APPLICATION
 // ==========================================
 
 app.Run();
