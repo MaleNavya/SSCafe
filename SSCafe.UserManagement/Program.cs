@@ -10,16 +10,26 @@ using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Render port
+// ==========================================
+// 1. RENDER PORT CONFIGURATION
+// ==========================================
+
 var port = Environment.GetEnvironmentVariable("PORT") ?? "10000";
+
 builder.WebHost.UseUrls($"http://0.0.0.0:{port}");
 
-// 1. Controllers and Swagger
+// ==========================================
+// 2. CONTROLLERS AND SWAGGER
+// ==========================================
+
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
-// 2. PostgreSQL
+// ==========================================
+// 3. POSTGRESQL DATABASE CONFIGURATION
+// ==========================================
+
 var connectionString = builder.Configuration
     .GetConnectionString("DefaultConnection");
 
@@ -32,35 +42,47 @@ if (string.IsNullOrWhiteSpace(connectionString))
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(connectionString));
 
-// 3. Repositories
+// ==========================================
+// 4. REGISTER REPOSITORIES
+// ==========================================
+
 builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<IRoleRepository, RoleRepository>();
 builder.Services.AddScoped<IUserRoleRepository, UserRoleRepository>();
 
-// 4. Application services
+// ==========================================
+// 5. REGISTER APPLICATION SERVICES
+// ==========================================
+
 builder.Services.AddScoped<UserService>();
 builder.Services.AddScoped<RoleService>();
 builder.Services.AddScoped<UserRoleService>();
 builder.Services.AddScoped<AuthService>();
 
-// 5. CORS
+// ==========================================
+// 6. CORS CONFIGURATION
+// ==========================================
+
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("ReactPolicy", policy =>
     {
-        policy.WithOrigins(
+        policy
+            .WithOrigins(
                 "http://localhost:5173",
                 "http://localhost:5174",
                 "http://localhost:5197",
-                "http://localhost:3000",
-                "https://YOUR-REACT-APP.onrender.com"
+                "http://localhost:3000"
             )
             .AllowAnyHeader()
             .AllowAnyMethod();
     });
 });
 
-// 6. JWT configuration
+// ==========================================
+// 7. JWT AUTHENTICATION CONFIGURATION
+// ==========================================
+
 var jwtSettings = builder.Configuration.GetSection("Jwt");
 
 var jwtKey = jwtSettings["Key"];
@@ -100,24 +122,48 @@ builder.Services.AddAuthentication(options =>
             ValidateAudience = true,
             ValidateLifetime = true,
             ValidateIssuerSigningKey = true,
+
             ValidIssuer = issuer,
             ValidAudience = audience,
-            IssuerSigningKey = new SymmetricSecurityKey(key),
+
+            IssuerSigningKey =
+                new SymmetricSecurityKey(key),
+
             ClockSkew = TimeSpan.Zero
         };
 });
 
-// 7. Authorization
+// ==========================================
+// 8. AUTHORIZATION
+// ==========================================
+
 builder.Services.AddAuthorization();
 
-// 8. Build application
+// ==========================================
+// 9. BUILD APPLICATION
+// ==========================================
+
 var app = builder.Build();
 
-// 9. Swagger - enabled for Render deployment
-app.UseSwagger();
-app.UseSwaggerUI();
+// ==========================================
+// 10. SWAGGER CONFIGURATION
+// ==========================================
 
-// 10. Database connectivity check
+app.UseSwagger();
+
+app.UseSwaggerUI(options =>
+{
+    options.SwaggerEndpoint(
+        "/swagger/v1/swagger.json",
+        "SSCafe User Management API v1");
+
+    options.RoutePrefix = "swagger";
+});
+
+// ==========================================
+// 11. POSTGRESQL CONNECTION CHECK
+// ==========================================
+
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider
@@ -138,9 +184,10 @@ using (var scope = app.Services.CreateScope())
     }
 }
 
-// 11. Middleware
-// Render terminates HTTPS at its proxy.
-// The container listens on HTTP.
+// ==========================================
+// 12. MIDDLEWARE CONFIGURATION
+// ==========================================
+
 app.UseRouting();
 
 app.UseCors("ReactPolicy");
@@ -149,20 +196,31 @@ app.UseAuthentication();
 
 app.UseAuthorization();
 
-// 12. Controllers
+// ==========================================
+// 13. MAP CONTROLLERS
+// ==========================================
+
 app.MapControllers();
 
-// 13. Root endpoint
-app.MapGet("/", () => Results.Ok(new
-{
-    Application = "SSCafe User Management API",
-    Status = "Running"
-}));
+// ==========================================
+// 14. ROOT URL REDIRECT TO SWAGGER
+// ==========================================
 
-// 14. Health endpoint
-app.MapGet("/health", () => Results.Ok(new
-{
-    Status = "Healthy"
-}));
+app.MapGet("/", () =>
+    Results.Redirect("/swagger/index.html"));
+
+// ==========================================
+// 15. HEALTH CHECK
+// ==========================================
+
+app.MapGet("/health", () =>
+    Results.Ok(new
+    {
+        Status = "Healthy"
+    }));
+
+// ==========================================
+// 16. RUN APPLICATION
+// ==========================================
 
 app.Run();
