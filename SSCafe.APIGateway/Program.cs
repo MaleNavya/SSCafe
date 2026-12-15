@@ -88,6 +88,9 @@ builder.Services.Configure<ForwardedHeadersOptions>(options =>
     options.ForwardedHeaders =
         ForwardedHeaders.XForwardedFor |
         ForwardedHeaders.XForwardedProto;
+
+    options.KnownNetworks.Clear();
+    options.KnownProxies.Clear();
 });
 
 // ==========================================
@@ -115,7 +118,16 @@ app.UseForwardedHeaders();
 app.UseCors("ReactClient");
 
 // ==========================================
-// 12. SWAGGER FOR OCELOT UI
+// 12. ROOT URL REDIRECT TO SWAGGER
+// ==========================================
+
+app.MapGet("/", () =>
+{
+    return Results.Redirect("/swagger");
+});
+
+// ==========================================
+// 13. SWAGGER FOR OCELOT UI
 // ==========================================
 
 app.UseSwaggerForOcelotUI(options =>
@@ -124,16 +136,10 @@ app.UseSwaggerForOcelotUI(options =>
 });
 
 // ==========================================
-// 13. CONTROLLERS
+// 14. CONTROLLERS
 // ==========================================
 
 app.MapControllers();
-
-// ==========================================
-// 14. ROOT URL REDIRECT
-// ==========================================
-
-app.MapGet("/", () => Results.Redirect("/swagger"));
 
 // ==========================================
 // 15. OCELOT MIDDLEWARE
