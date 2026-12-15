@@ -1,3 +1,4 @@
+
 using Amazon.Extensions.NETCore.Setup;
 using Amazon.S3;
 using Microsoft.EntityFrameworkCore;
@@ -11,12 +12,15 @@ using SSCafe.UserManagement.Infrastructure.Data;
 using SSCafe.UserManagement.Infrastructure.Repositories;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// AWS CONFIGURATION
 builder.Services.AddDefaultAWSOptions(
     builder.Configuration.GetAWSOptions()
 );
 
 builder.Services.AddAWSService<IAmazonS3>();
 
+// CONTROLLERS
 builder.Services.AddControllers();
 
 builder.Services.AddEndpointsApiExplorer();
@@ -29,7 +33,8 @@ var connectionString = builder.Configuration
 if (string.IsNullOrWhiteSpace(connectionString))
 {
     throw new InvalidOperationException(
-        "DefaultConnection is missing from appsettings.json");
+        "DefaultConnection is missing from configuration"
+    );
 }
 
 builder.Services.AddDbContext<AppDbContext>(options =>
@@ -62,18 +67,17 @@ builder.Services.AddScoped<IAboutFeatureRepository, AboutFeatureRepository>();
 builder.Services.AddScoped<IBookATableRepository, BookATableRepository>();
 builder.Services.AddScoped<IS3Service, S3Service>();
 
-
-
 // SERVICES
 builder.Services.AddScoped<MenuService>();
 builder.Services.AddScoped<HeroBannerService>();
 builder.Services.AddScoped<ReviewService>();
 builder.Services.AddScoped<AboutService>();
 builder.Services.AddScoped<AboutFeatureService>();
-builder.Services.AddScoped< BookATableService>();
-
+builder.Services.AddScoped<BookATableService>();
 
 var app = builder.Build();
+
+// DATABASE CHECK
 using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider
@@ -82,13 +86,14 @@ using (var scope = app.Services.CreateScope())
     Console.WriteLine("AppDbContext resolved successfully!");
 }
 
-if (app.Environment.IsDevelopment())
-{
-    app.UseSwagger();
-    app.UseSwaggerUI();
-}
+// SWAGGER - ENABLED IN DEVELOPMENT AND PRODUCTION
+app.UseSwagger();
 
-app.UseHttpsRedirection();
+app.UseSwaggerUI(options =>
+{
+    options.SwaggerEndpoint("/swagger/v1/swagger.json", "SSCafe MenuManagement API V1");
+    options.RoutePrefix = "swagger";
+});
 
 app.UseRouting();
 
