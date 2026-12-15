@@ -1,27 +1,23 @@
 
 using Ocelot.DependencyInjection;
 using Ocelot.Middleware;
+using MMLib.SwaggerForOcelot.DependencyInjection;
+using MMLib.SwaggerForOcelot.Middleware;
 using Microsoft.AspNetCore.HttpOverrides;
 using System.Net;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // ==========================================
-// 1. RENDER PORT CONFIGURATION
+// 1. PORT CONFIGURATION
 // ==========================================
 
-var port = Environment.GetEnvironmentVariable("PORT") ?? "10000";
+var port = Environment.GetEnvironmentVariable("PORT") ?? "5000";
 
-builder.WebHost.UseUrls($"http://0.0.0.0:{port}");
-
-// ==========================================
-// 2. CONTROLLERS
-// ==========================================
-
-builder.Services.AddControllers();
+builder.WebHost.UseUrls($"http://localhost:{port}");
 
 // ==========================================
-// 3. OCELOT CONFIGURATION
+// 2. LOAD OCELOT CONFIGURATION
 // ==========================================
 
 builder.Configuration.AddJsonFile(
@@ -31,10 +27,16 @@ builder.Configuration.AddJsonFile(
 );
 
 // ==========================================
-// 4. SWAGGER CONFIGURATION
+// 3. CONTROLLERS AND ENDPOINTS
 // ==========================================
 
+builder.Services.AddControllers();
+
 builder.Services.AddEndpointsApiExplorer();
+
+// ==========================================
+// 4. SWAGGER FOR OCELOT
+// ==========================================
 
 builder.Services.AddSwaggerForOcelot(
     builder.Configuration
@@ -46,12 +48,6 @@ builder.Services.AddSwaggerForOcelot(
 
 builder.Services.ConfigureHttpClientDefaults(http =>
 {
-    http.ConfigurePrimaryHttpMessageHandler(() =>
-        new HttpClientHandler
-        {
-            ServerCertificateCustomValidationCallback = null
-        });
-
     http.ConfigureHttpClient(client =>
     {
         client.DefaultRequestVersion = HttpVersion.Version11;
@@ -75,6 +71,8 @@ builder.Services.AddCors(options =>
                 "http://localhost:5174",
                 "http://localhost:5197",
                 "http://localhost:3000"
+
+            // Add deployed React frontend URL here
             )
             .AllowAnyHeader()
             .AllowAnyMethod();
@@ -117,7 +115,7 @@ app.UseForwardedHeaders();
 app.UseCors("ReactClient");
 
 // ==========================================
-// 12. SWAGGER UI FOR OCELOT
+// 12. SWAGGER FOR OCELOT UI
 // ==========================================
 
 app.UseSwaggerForOcelotUI(options =>
@@ -126,49 +124,25 @@ app.UseSwaggerForOcelotUI(options =>
 });
 
 // ==========================================
-// 13. HTTPS REDIRECTION
-// ==========================================
-
-// Render terminates HTTPS at its proxy.
-// Avoid forcing HTTPS inside the container.
-
-// ==========================================
-// 14. AUTHORIZATION
-// ==========================================
-
-app.UseAuthorization();
-
-// ==========================================
-// 15. CONTROLLERS
+// 13. CONTROLLERS
 // ==========================================
 
 app.MapControllers();
 
 // ==========================================
-// 16. ROOT URL REDIRECT TO SWAGGER
+// 14. ROOT URL REDIRECT
 // ==========================================
 
-app.Use(async (context, next) =>
-{
-    if (context.Request.Path == "/" &&
-        HttpMethods.IsGet(context.Request.Method))
-    {
-        context.Response.Redirect("/swagger");
-        return;
-    }
-
-    await next();
-});
+app.MapGet("/", () => Results.Redirect("/swagger"));
 
 // ==========================================
-// 17. OCELOT MIDDLEWARE
-// OCELOT MUST BE LAST
+// 15. OCELOT MIDDLEWARE
 // ==========================================
 
 await app.UseOcelot();
 
 // ==========================================
-// 18. RUN APPLICATION
+// 16. RUN APPLICATION
 // ==========================================
 
 app.Run();
