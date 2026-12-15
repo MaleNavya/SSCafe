@@ -1,3 +1,4 @@
+
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
@@ -156,7 +157,7 @@ using (var scope = app.Services.CreateScope())
         if (connected)
         {
             Console.WriteLine(
-                "Render PostgreSQL Connected Successfully!");
+                "PostgreSQL Connected Successfully!");
         }
         else
         {
@@ -175,11 +176,17 @@ using (var scope = app.Services.CreateScope())
 // 10. SWAGGER CONFIGURATION
 // ==========================================
 
-if (app.Environment.IsDevelopment())
+// Enable Swagger in Development and Production
+app.UseSwagger();
+
+app.UseSwaggerUI(options =>
 {
-    app.UseSwagger();
-    app.UseSwaggerUI();
-}
+    options.SwaggerEndpoint(
+        "/swagger/v1/swagger.json",
+        "SSCafé User Management API V1");
+
+    options.RoutePrefix = "swagger";
+});
 
 // ==========================================
 // 11. MIDDLEWARE CONFIGURATION
@@ -196,14 +203,31 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 // ==========================================
-// 12. MAP CONTROLLERS
+// 12. ROOT URL REDIRECT TO SWAGGER
+// ==========================================
+
+app.MapGet("/", () =>
+    Results.Redirect("/swagger/index.html"));
+
+// ==========================================
+// 13. HEALTH CHECK
+// ==========================================
+
+app.MapGet("/health", () =>
+    Results.Ok(new
+    {
+        status = "Healthy",
+        message = "SSCafé User Management API is running!"
+    }));
+
+// ==========================================
+// 14. MAP CONTROLLERS
 // ==========================================
 
 app.MapControllers();
 
 // ==========================================
-// 13. RUN APPLICATION
+// 15. RUN APPLICATION
 // ==========================================
 
 app.Run();
-
