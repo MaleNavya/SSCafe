@@ -71,8 +71,6 @@ builder.Services.AddCors(options =>
                 "http://localhost:5174",
                 "http://localhost:5197",
                 "http://localhost:3000"
-
-            // Add deployed React frontend URL here
             )
             .AllowAnyHeader()
             .AllowAnyMethod();
@@ -112,19 +110,22 @@ var app = builder.Build();
 app.UseForwardedHeaders();
 
 // ==========================================
-// 11. CORS
+// 11. ROOT URL REDIRECT
+// ==========================================
+
+app.MapMethods("/", new[] { "GET", "HEAD" }, async context =>
+{
+    context.Response.StatusCode = StatusCodes.Status302Found;
+    context.Response.Headers.Location = "/swagger";
+
+    await Task.CompletedTask;
+});
+
+// ==========================================
+// 12. CORS
 // ==========================================
 
 app.UseCors("ReactClient");
-
-// ==========================================
-// 12. ROOT URL REDIRECT TO SWAGGER
-// ==========================================
-
-app.MapGet("/", () =>
-{
-    return Results.Redirect("/swagger");
-});
 
 // ==========================================
 // 13. SWAGGER FOR OCELOT UI
