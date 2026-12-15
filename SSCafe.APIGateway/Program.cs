@@ -27,7 +27,7 @@ builder.Configuration.AddJsonFile(
 );
 
 // ==========================================
-// 3. CONTROLLERS AND SWAGGER
+// 3. SERVICES
 // ==========================================
 
 builder.Services.AddControllers();
@@ -58,7 +58,7 @@ builder.Services.ConfigureHttpClientDefaults(http =>
 });
 
 // ==========================================
-// 6. CORS CONFIGURATION
+// 6. CORS
 // ==========================================
 
 builder.Services.AddCors(options =>
@@ -71,8 +71,6 @@ builder.Services.AddCors(options =>
                 "http://localhost:5174",
                 "http://localhost:5197",
                 "http://localhost:3000"
-
-            // Add deployed React frontend URL here
             )
             .AllowAnyHeader()
             .AllowAnyMethod();
@@ -94,13 +92,13 @@ builder.Services.Configure<ForwardedHeadersOptions>(options =>
 });
 
 // ==========================================
-// 8. REGISTER OCELOT
+// 8. OCELOT
 // ==========================================
 
 builder.Services.AddOcelot(builder.Configuration);
 
 // ==========================================
-// 9. BUILD APPLICATION
+// 9. BUILD
 // ==========================================
 
 var app = builder.Build();
@@ -118,36 +116,46 @@ app.UseForwardedHeaders();
 app.UseCors("ReactClient");
 
 // ==========================================
-// 12. ROOT URL - GET AND HEAD
+// 12. HANDLE ROOT REQUEST BEFORE OCELOT
 // ==========================================
 
-app.MapMethods("/", new[] { "GET", "HEAD" }, context =>
+app.Use(async (context, next) =>
 {
-    context.Response.Redirect("/swagger/index.html");
-
-    return Task.CompletedTask;
-});
-
-// ==========================================
-// 13. HEALTH CHECK - GET AND HEAD
-// ==========================================
-
-app.MapMethods("/health", new[] { "GET", "HEAD" }, async context =>
-{
-    context.Response.StatusCode = StatusCodes.Status200OK;
-
-    if (HttpMethods.IsGet(context.Request.Method))
+    if (context.Request.Path == "/")
     {
-        await context.Response.WriteAsJsonAsync(new
+        context.Response.StatusCode = StatusCodes.Status200OK;
+
+        if (HttpMethods.IsGet(context.Request.Method))
         {
-            status = "Healthy",
-            message = "SSCafé API Gateway is running!"
-        });
+            await context.Response.WriteAsync(
+                "SSCafé API Gateway is running!"
+            );
+        }
+
+        return;
     }
+
+    if (context.Request.Path == "/health")
+    {
+        context.Response.StatusCode = StatusCodes.Status200OK;
+
+        if (HttpMethods.IsGet(context.Request.Method))
+        {
+            await context.Response.WriteAsJsonAsync(new
+            {
+                status = "Healthy",
+                message = "SSCafé API Gateway is running!"
+            });
+        }
+
+        return;
+    }
+
+    await next();
 });
 
 // ==========================================
-// 14. SWAGGER
+// 13. SWAGGER
 // ==========================================
 
 app.UseSwaggerForOcelotUI(options =>
@@ -156,19 +164,19 @@ app.UseSwaggerForOcelotUI(options =>
 });
 
 // ==========================================
-// 15. CONTROLLERS
+// 14. CONTROLLERS
 // ==========================================
 
 app.MapControllers();
 
 // ==========================================
-// 16. OCELOT MIDDLEWARE
+// 15. OCELOT MIDDLEWARE
 // ==========================================
 
 await app.UseOcelot();
 
 // ==========================================
-// 17. RUN APPLICATION
+// 16. RUN
 // ==========================================
 
 app.Run();
