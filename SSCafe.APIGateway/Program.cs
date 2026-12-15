@@ -14,7 +14,7 @@ var builder = WebApplication.CreateBuilder(args);
 
 var port = Environment.GetEnvironmentVariable("PORT") ?? "5000";
 
-builder.WebHost.UseUrls($"http://localhost:{port}");
+builder.WebHost.UseUrls($"http://0.0.0.0:{port}");
 
 // ==========================================
 // 2. LOAD OCELOT CONFIGURATION
@@ -27,7 +27,7 @@ builder.Configuration.AddJsonFile(
 );
 
 // ==========================================
-// 3. CONTROLLERS AND ENDPOINTS
+// 3. CONTROLLERS AND SWAGGER
 // ==========================================
 
 builder.Services.AddControllers();
@@ -35,7 +35,7 @@ builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 
 // ==========================================
-// 4. SWAGGER FOR OCELOT
+// 4. SWAGGER FOR OCELOT CONFIGURATION
 // ==========================================
 
 builder.Services.AddSwaggerForOcelot(
@@ -71,6 +71,8 @@ builder.Services.AddCors(options =>
                 "http://localhost:5174",
                 "http://localhost:5197",
                 "http://localhost:3000"
+
+            // Add deployed React frontend URL here
             )
             .AllowAnyHeader()
             .AllowAnyMethod();
@@ -110,25 +112,7 @@ var app = builder.Build();
 app.UseForwardedHeaders();
 
 // ==========================================
-// 11. ROOT URL REDIRECT
-// ==========================================
-
-app.MapMethods("/", new[] { "GET", "HEAD" }, async context =>
-{
-    context.Response.StatusCode = StatusCodes.Status302Found;
-    context.Response.Headers.Location = "/swagger";
-
-    await Task.CompletedTask;
-});
-
-// ==========================================
-// 12. CORS
-// ==========================================
-
-app.UseCors("ReactClient");
-
-// ==========================================
-// 13. SWAGGER FOR OCELOT UI
+// 11. SWAGGER CONFIGURATION
 // ==========================================
 
 app.UseSwaggerForOcelotUI(options =>
@@ -137,19 +121,43 @@ app.UseSwaggerForOcelotUI(options =>
 });
 
 // ==========================================
-// 14. CONTROLLERS
+// 12. CORS MIDDLEWARE
+// ==========================================
+
+app.UseCors("ReactClient");
+
+// ==========================================
+// 13. ROOT URL REDIRECT TO SWAGGER
+// ==========================================
+
+app.MapGet("/", () =>
+    Results.Redirect("/swagger/index.html"));
+
+// ==========================================
+// 14. HEALTH CHECK
+// ==========================================
+
+app.MapGet("/health", () =>
+    Results.Ok(new
+    {
+        status = "Healthy",
+        message = "SSCafé API Gateway is running!"
+    }));
+
+// ==========================================
+// 15. MAP CONTROLLERS
 // ==========================================
 
 app.MapControllers();
 
 // ==========================================
-// 15. OCELOT MIDDLEWARE
+// 16. OCELOT MIDDLEWARE
 // ==========================================
 
 await app.UseOcelot();
 
 // ==========================================
-// 16. RUN APPLICATION
+// 17. RUN APPLICATION
 // ==========================================
 
 app.Run();
