@@ -35,7 +35,7 @@ builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 
 // ==========================================
-// 4. SWAGGER FOR OCELOT CONFIGURATION
+// 4. SWAGGER FOR OCELOT
 // ==========================================
 
 builder.Services.AddSwaggerForOcelot(
@@ -80,7 +80,7 @@ builder.Services.AddCors(options =>
 });
 
 // ==========================================
-// 7. FORWARDED HEADERS CONFIGURATION
+// 7. FORWARDED HEADERS
 // ==========================================
 
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
@@ -112,7 +112,42 @@ var app = builder.Build();
 app.UseForwardedHeaders();
 
 // ==========================================
-// 11. SWAGGER CONFIGURATION
+// 11. CORS
+// ==========================================
+
+app.UseCors("ReactClient");
+
+// ==========================================
+// 12. ROOT URL - GET AND HEAD
+// ==========================================
+
+app.MapMethods("/", new[] { "GET", "HEAD" }, context =>
+{
+    context.Response.Redirect("/swagger/index.html");
+
+    return Task.CompletedTask;
+});
+
+// ==========================================
+// 13. HEALTH CHECK - GET AND HEAD
+// ==========================================
+
+app.MapMethods("/health", new[] { "GET", "HEAD" }, async context =>
+{
+    context.Response.StatusCode = StatusCodes.Status200OK;
+
+    if (HttpMethods.IsGet(context.Request.Method))
+    {
+        await context.Response.WriteAsJsonAsync(new
+        {
+            status = "Healthy",
+            message = "SSCafé API Gateway is running!"
+        });
+    }
+});
+
+// ==========================================
+// 14. SWAGGER
 // ==========================================
 
 app.UseSwaggerForOcelotUI(options =>
@@ -121,31 +156,7 @@ app.UseSwaggerForOcelotUI(options =>
 });
 
 // ==========================================
-// 12. CORS MIDDLEWARE
-// ==========================================
-
-app.UseCors("ReactClient");
-
-// ==========================================
-// 13. ROOT URL REDIRECT TO SWAGGER
-// ==========================================
-
-app.MapGet("/", () =>
-    Results.Redirect("/swagger/index.html"));
-
-// ==========================================
-// 14. HEALTH CHECK
-// ==========================================
-
-app.MapGet("/health", () =>
-    Results.Ok(new
-    {
-        status = "Healthy",
-        message = "SSCafé API Gateway is running!"
-    }));
-
-// ==========================================
-// 15. MAP CONTROLLERS
+// 15. CONTROLLERS
 // ==========================================
 
 app.MapControllers();
