@@ -8,13 +8,16 @@ using System.Net;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// ==========================================
-// 1. PORT CONFIGURATION
-// ==========================================
-
 var port = Environment.GetEnvironmentVariable("PORT") ?? "5000";
 
-builder.WebHost.UseUrls($"http://localhost:{port}");
+if (builder.Environment.IsProduction())
+{
+    builder.WebHost.UseUrls($"http://0.0.0.0:{port}");
+}
+else
+{
+    builder.WebHost.UseUrls($"http://localhost:{port}");
+}
 
 // ==========================================
 // 2. LOAD OCELOT CONFIGURATION
