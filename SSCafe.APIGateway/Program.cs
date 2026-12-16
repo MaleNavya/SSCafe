@@ -8,6 +8,10 @@ using System.Net;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// ==========================================
+// 1. PORT CONFIGURATION
+// ==========================================
+
 var port = Environment.GetEnvironmentVariable("PORT") ?? "5000";
 
 if (builder.Environment.IsProduction())
@@ -54,7 +58,6 @@ builder.Services.ConfigureHttpClientDefaults(http =>
     http.ConfigureHttpClient(client =>
     {
         client.DefaultRequestVersion = HttpVersion.Version11;
-
         client.DefaultVersionPolicy =
             HttpVersionPolicy.RequestVersionExact;
     });
@@ -119,37 +122,37 @@ app.UseForwardedHeaders();
 app.UseCors("ReactClient");
 
 // ==========================================
-// 12. HANDLE ROOT REQUEST BEFORE OCELOT
+// 12. ROOT, HEALTH AND FAVICON
 // ==========================================
 
 app.Use(async (context, next) =>
 {
+    // Redirect root URL to Swagger
     if (context.Request.Path == "/")
     {
-        context.Response.StatusCode = StatusCodes.Status200OK;
-
-        if (HttpMethods.IsGet(context.Request.Method))
-        {
-            await context.Response.WriteAsync(
-                "SSCafé API Gateway is running!"
-            );
-        }
-
+        context.Response.Redirect("/swagger");
         return;
     }
 
+    // Health check
     if (context.Request.Path == "/health")
     {
         context.Response.StatusCode = StatusCodes.Status200OK;
 
-        if (HttpMethods.IsGet(context.Request.Method))
+        await context.Response.WriteAsJsonAsync(new
         {
-            await context.Response.WriteAsJsonAsync(new
-            {
-                status = "Healthy",
-                message = "SSCafé API Gateway is running!"
-            });
-        }
+            status = "Healthy",
+            message = "SSCafé API Gateway is running!"
+        });
+
+        return;
+    }
+
+    // Handle browser favicon request
+    if (context.Request.Path == "/favicon.ico")
+    {
+        context.Response.StatusCode =
+            StatusCodes.Status204NoContent;
 
         return;
     }
@@ -158,7 +161,7 @@ app.Use(async (context, next) =>
 });
 
 // ==========================================
-// 13. SWAGGER
+// 13. SWAGGER UI
 // ==========================================
 
 app.UseSwaggerForOcelotUI(options =>
