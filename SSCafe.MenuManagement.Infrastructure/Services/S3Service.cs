@@ -10,7 +10,7 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace SSCafe.MenuManagement.Application.Services
+namespace SSCafe.MenuManagement.Infrastructure.Services
 {
     public class S3Service : IS3Service
     {

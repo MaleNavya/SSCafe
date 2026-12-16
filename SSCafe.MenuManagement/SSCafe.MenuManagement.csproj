@@ -7,11 +7,15 @@
 	</PropertyGroup>
 
 	<ItemGroup>
+
+		<!-- AWS S3 Packages -->
 		<PackageReference Include="AWSSDK.Extensions.NETCore.Setup" Version="4.1.0.7" />
 		<PackageReference Include="AWSSDK.S3" Version="4.1.4.3" />
 
+		<!-- ASP.NET Core -->
 		<PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.12" />
 
+		<!-- Entity Framework Core -->
 		<PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.13" />
 
 		<PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.13">
@@ -23,15 +27,22 @@
 			<PrivateAssets>all</PrivateAssets>
 		</PackageReference>
 
+		<!-- PostgreSQL -->
 		<PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.0" />
 
+		<!-- Swagger -->
 		<PackageReference Include="Microsoft.OpenApi" Version="2.12.2" />
 		<PackageReference Include="Swashbuckle.AspNetCore" Version="10.0.1" />
+
 	</ItemGroup>
 
+	<!-- Project References -->
 	<ItemGroup>
+
 		<ProjectReference Include="..\SSCafe.MenuManagement.Application\SSCafe.MenuManagement.Application.csproj" />
+
 		<ProjectReference Include="..\SSCafe.MenuManagement.Infrastructure\SSCafe.MenuManagement.Infrastructure.csproj" />
+
 	</ItemGroup>
 
 </Project>

@@ -2,10 +2,13 @@
 using Amazon.Extensions.NETCore.Setup;
 using Amazon.S3;
 using Microsoft.EntityFrameworkCore;
+using SSCafe.MenuManagement.Infrastructure.Services;
+
 using SSCafe.MenuManagement.Application.Interfaces;
 using SSCafe.MenuManagement.Application.Services;
 using SSCafe.MenuManagement.Domain.Interfaces;
 using SSCafe.MenuManagement.Infrastructure.Repositories;
+
 using SSCafe.UserManagement.Application.Services;
 using SSCafe.UserManagement.Domain.Interfaces;
 using SSCafe.UserManagement.Infrastructure.Data;
@@ -14,13 +17,36 @@ using SSCafe.UserManagement.Infrastructure.Repositories;
 var builder = WebApplication.CreateBuilder(args);
 
 // ==========================================
-// 1. AWS CONFIGURATION
+// 1. AWS S3 CONFIGURATION
 // ==========================================
 
+// Read AWS configuration from appsettings.json
+var awsRegion = builder.Configuration["AWS:Region"];
+
+var bucketName = builder.Configuration[
+    "BucketSettings:BucketName"
+];
+
+if (string.IsNullOrWhiteSpace(awsRegion))
+{
+    throw new InvalidOperationException(
+        "AWS Region is missing from configuration."
+    );
+}
+
+if (string.IsNullOrWhiteSpace(bucketName))
+{
+    throw new InvalidOperationException(
+        "AWS S3 BucketName is missing from configuration."
+    );
+}
+
+// Configure AWS default options
 builder.Services.AddDefaultAWSOptions(
     builder.Configuration.GetAWSOptions()
 );
 
+// Register AWS S3 Client
 builder.Services.AddAWSService<IAmazonS3>();
 
 // ==========================================
@@ -28,7 +54,9 @@ builder.Services.AddAWSService<IAmazonS3>();
 // ==========================================
 
 builder.Services.AddControllers();
+
 builder.Services.AddEndpointsApiExplorer();
+
 builder.Services.AddSwaggerGen();
 
 // ==========================================
@@ -46,7 +74,8 @@ if (string.IsNullOrWhiteSpace(connectionString))
 }
 
 builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseNpgsql(connectionString));
+    options.UseNpgsql(connectionString)
+);
 
 // ==========================================
 // 4. CORS CONFIGURATION
@@ -73,33 +102,71 @@ builder.Services.AddCors(options =>
 // ==========================================
 
 builder.Services.AddScoped<IMenuRepository, MenuRepository>();
-builder.Services.AddScoped<IHomeBannerRepository, HomeBannerRepository>();
-builder.Services.AddScoped<IHeroBanner, HeroBannerRepository>();
-builder.Services.AddScoped<IReviewRepository, ReviewRepository>();
-builder.Services.AddScoped<IAboutRepository, AboutRepository>();
-builder.Services.AddScoped<IAboutFeatureRepository, AboutFeatureRepository>();
-builder.Services.AddScoped<IBookATableRepository, BookATableRepository>();
-builder.Services.AddScoped<IS3Service, S3Service>();
+
+builder.Services.AddScoped<
+    IHomeBannerRepository,
+    HomeBannerRepository
+>();
+
+builder.Services.AddScoped<
+    IHeroBanner,
+    HeroBannerRepository
+>();
+
+builder.Services.AddScoped<
+    IReviewRepository,
+    ReviewRepository
+>();
+
+builder.Services.AddScoped<
+    IAboutRepository,
+    AboutRepository
+>();
+
+builder.Services.AddScoped<
+    IAboutFeatureRepository,
+    AboutFeatureRepository
+>();
+
+builder.Services.AddScoped<
+    IBookATableRepository,
+    BookATableRepository
+>();
 
 // ==========================================
 // 6. REGISTER APPLICATION SERVICES
 // ==========================================
 
+// Menu Management Application Services
+
 builder.Services.AddScoped<MenuService>();
+
 builder.Services.AddScoped<HeroBannerService>();
+
 builder.Services.AddScoped<ReviewService>();
+
 builder.Services.AddScoped<AboutService>();
+
 builder.Services.AddScoped<AboutFeatureService>();
+
 builder.Services.AddScoped<BookATableService>();
 
 // ==========================================
-// 7. BUILD APPLICATION
+// 7. REGISTER AWS S3 SERVICE
+// ==========================================
+
+// S3Service is currently in Application.Services
+
+builder.Services.AddScoped<IS3Service, S3Service>();
+
+// ==========================================
+// 8. BUILD APPLICATION
 // ==========================================
 
 var app = builder.Build();
 
 // ==========================================
-// 8. TEST DATABASE CONNECTION
+// 9. TEST DATABASE CONNECTION
 // ==========================================
 
 using (var scope = app.Services.CreateScope())
@@ -133,7 +200,7 @@ using (var scope = app.Services.CreateScope())
 }
 
 // ==========================================
-// 9. SWAGGER CONFIGURATION
+// 10. SWAGGER CONFIGURATION
 // ==========================================
 
 app.UseSwagger();
@@ -149,7 +216,7 @@ app.UseSwaggerUI(options =>
 });
 
 // ==========================================
-// 10. MIDDLEWARE CONFIGURATION
+// 11. MIDDLEWARE CONFIGURATION
 // ==========================================
 
 app.UseRouting();
@@ -157,17 +224,19 @@ app.UseRouting();
 app.UseCors("ReactPolicy");
 
 app.UseAuthentication();
+
 app.UseAuthorization();
 
 // ==========================================
-// 11. ROOT URL REDIRECT TO SWAGGER
+// 12. ROOT URL REDIRECT TO SWAGGER
 // ==========================================
 
 app.MapGet("/", () =>
-    Results.Redirect("/swagger/index.html"));
+    Results.Redirect("/swagger/index.html")
+);
 
 // ==========================================
-// 12. HEALTH CHECK
+// 13. HEALTH CHECK
 // ==========================================
 
 app.MapGet("/health", () =>
@@ -175,16 +244,17 @@ app.MapGet("/health", () =>
     {
         status = "Healthy",
         message = "SSCafe Menu Management API is running!"
-    }));
+    })
+);
 
 // ==========================================
-// 13. MAP CONTROLLERS
+// 14. MAP CONTROLLERS
 // ==========================================
 
 app.MapControllers();
 
 // ==========================================
-// 14. RUN APPLICATION
+// 15. RUN APPLICATION
 // ==========================================
 
 app.Run();
