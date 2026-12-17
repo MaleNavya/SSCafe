@@ -201,33 +201,14 @@ app.UseCors("ReactPolicy");
 app.UseAuthentication();
 
 app.UseAuthorization();
-
 // ==========================================
-// 12. ROOT URL REDIRECT TO SWAGGER
-// ==========================================
-
-app.MapGet("/", () =>
-    Results.Redirect("/swagger/index.html"));
-
-// ==========================================
-// 13. HEALTH CHECK
-// ==========================================
-
-app.MapGet("/health", () =>
-    Results.Ok(new
-    {
-        status = "Healthy",
-        message = "SSCafé User Management API is running!"
-    }));
-
-// ==========================================
-// 14. MAP CONTROLLERS
+// 12. MAP CONTROLLERS
 // ==========================================
 
 app.MapControllers();
 
 // ==========================================
-// 15. RUN APPLICATION
+// 13. RUN APPLICATION
 // ==========================================
 
 app.Run();
