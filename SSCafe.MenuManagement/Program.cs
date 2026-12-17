@@ -235,26 +235,15 @@ app.MapGet("/", () =>
     Results.Redirect("/swagger/index.html")
 );
 
-// ==========================================
-// 13. HEALTH CHECK
-// ==========================================
-
-app.MapGet("/health", () =>
-    Results.Ok(new
-    {
-        status = "Healthy",
-        message = "SSCafe Menu Management API is running!"
-    })
-);
 
 // ==========================================
-// 14. MAP CONTROLLERS
+// 13. MAP CONTROLLERS
 // ==========================================
 
 app.MapControllers();
 
 // ==========================================
-// 15. RUN APPLICATION
+// 14. RUN APPLICATION
 // ==========================================
 
 app.Run();
