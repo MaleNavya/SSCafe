@@ -201,6 +201,8 @@ app.UseCors("ReactPolicy");
 app.UseAuthentication();
 
 app.UseAuthorization();
+app.MapGet("/", () =>
+    Results.Redirect("/swagger/index.html"));
 // ==========================================
 // 12. MAP CONTROLLERS
 // ==========================================
