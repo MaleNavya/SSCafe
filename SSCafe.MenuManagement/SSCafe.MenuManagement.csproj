@@ -4,13 +4,15 @@
 		<TargetFramework>net10.0</TargetFramework>
 		<Nullable>enable</Nullable>
 		<ImplicitUsings>enable</ImplicitUsings>
-	</PropertyGroup>
+	  <UserSecretsId>8569cc2e-f853-4975-af96-70d9aec17278</UserSecretsId>
+  </PropertyGroup>
 
 	<ItemGroup>
 
 		<!-- AWS S3 Packages -->
 		<PackageReference Include="AWSSDK.Extensions.NETCore.Setup" Version="4.1.0.7" />
 		<PackageReference Include="AWSSDK.S3" Version="4.1.4.3" />
+		<FrameworkReference Include="Microsoft.AspNetCore.App" />
 
 		<!-- ASP.NET Core -->
 		<PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.12" />

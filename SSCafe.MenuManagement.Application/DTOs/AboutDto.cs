@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+﻿using Microsoft.AspNetCore.Http;
 
 namespace SSCafe.MenuManagement.Application.DTOs
 {
@@ -6,16 +6,16 @@ namespace SSCafe.MenuManagement.Application.DTOs
     {
         public int Id { get; set; }
 
-        public string Title { get; set; } = string.Empty;
+        public string? Title { get; set; }
 
-        public string Subtitle { get; set; } = string.Empty;
+        public string? Subtitle { get; set; }
 
-        public string Heading { get; set; } = string.Empty;
+        public string? Heading { get; set; }
 
-        public string Description { get; set; } = string.Empty;
+        public string? Description { get; set; }
 
-        public string ImagePath { get; set; } = string.Empty;
+        public string? ImagePath { get; set; }
 
-        
+        public IFormFile? Image { get; set; }
     }
 }

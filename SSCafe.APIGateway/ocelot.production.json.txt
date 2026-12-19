@@ -1,0 +1,66 @@
+
+{
+  "Routes": [
+    {
+      "UpstreamPathTemplate": "/gatewayuser/{everything}",
+      "UpstreamHttpMethod": [
+        "GET",
+        "POST",
+        "PUT",
+        "DELETE"
+      ],
+      "DownstreamPathTemplate": "/api/{everything}",
+      "DownstreamScheme": "https",
+      "DownstreamHostAndPorts": [
+        {
+          "Host": "usermanagement-pd0t.onrender.com",
+          "Port": 443
+        }
+      ],
+      "SwaggerKey": "sscafeuserapi"
+    },
+    {
+      "UpstreamPathTemplate": "/gatewaymenu/{everything}",
+      "UpstreamHttpMethod": [
+        "GET",
+        "POST",
+        "PUT",
+        "DELETE"
+      ],
+      "DownstreamPathTemplate": "/api/{everything}",
+      "DownstreamScheme": "https",
+      "DownstreamHostAndPorts": [
+        {
+          "Host": "menumanagement-j0dh.onrender.com",
+          "Port": 443
+        }
+      ],
+      "SwaggerKey": "sscafemenuapi"
+    }
+  ],
+  "SwaggerEndPoints": [
+    {
+      "Key": "sscafeuserapi",
+      "Config": [
+        {
+          "Name": "SSCafe User Management API",
+          "Version": "v1",
+          "Url": "https://usermanagement-pd0t.onrender.com/swagger/v1/swagger.json"
+        }
+      ]
+    },
+    {
+      "Key": "sscafemenuapi",
+      "Config": [
+        {
+          "Name": "SSCafe Menu Management API",
+          "Version": "v1",
+          "Url": "https://menumanagement-j0dh.onrender.com/swagger/v1/swagger.json"
+        }
+      ]
+    }
+  ],
+  "GlobalConfiguration": {
+    "BaseUrl": "https://api-gateway-gx4q.onrender.com"
+  }
+}

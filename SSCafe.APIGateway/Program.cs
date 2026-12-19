@@ -3,6 +3,7 @@ using Ocelot.DependencyInjection;
 using Ocelot.Middleware;
 using MMLib.SwaggerForOcelot.DependencyInjection;
 using MMLib.SwaggerForOcelot.Middleware;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.HttpOverrides;
 using System.Net;
 
@@ -24,11 +25,15 @@ else
 }
 
 // ==========================================
-// 2. LOAD OCELOT CONFIGURATION
+// 2. LOAD ENVIRONMENT-BASED OCELOT CONFIG
 // ==========================================
 
+var ocelotConfigFile = builder.Environment.IsProduction()
+    ? "ocelot.production.json"
+    : "ocelot.json";
+
 builder.Configuration.AddJsonFile(
-    "ocelot.json",
+    ocelotConfigFile,
     optional: false,
     reloadOnChange: true
 );
@@ -38,7 +43,6 @@ builder.Configuration.AddJsonFile(
 // ==========================================
 
 builder.Services.AddControllers();
-
 builder.Services.AddEndpointsApiExplorer();
 
 // ==========================================
@@ -58,6 +62,7 @@ builder.Services.ConfigureHttpClientDefaults(http =>
     http.ConfigureHttpClient(client =>
     {
         client.DefaultRequestVersion = HttpVersion.Version11;
+
         client.DefaultVersionPolicy =
             HttpVersionPolicy.RequestVersionExact;
     });
@@ -104,7 +109,7 @@ builder.Services.Configure<ForwardedHeadersOptions>(options =>
 builder.Services.AddOcelot(builder.Configuration);
 
 // ==========================================
-// 9. BUILD
+// 9. BUILD APPLICATION
 // ==========================================
 
 var app = builder.Build();
@@ -122,46 +127,7 @@ app.UseForwardedHeaders();
 app.UseCors("ReactClient");
 
 // ==========================================
-// 12. ROOT, HEALTH AND FAVICON
-// ==========================================
-
-app.Use(async (context, next) =>
-{
-    // Redirect root URL to Swagger
-    if (context.Request.Path == "/")
-    {
-        context.Response.Redirect("/swagger");
-        return;
-    }
-
-    // Health check
-    if (context.Request.Path == "/health")
-    {
-        context.Response.StatusCode = StatusCodes.Status200OK;
-
-        await context.Response.WriteAsJsonAsync(new
-        {
-            status = "Healthy",
-            message = "SSCafé API Gateway is running!"
-        });
-
-        return;
-    }
-
-    // Handle browser favicon request
-    if (context.Request.Path == "/favicon.ico")
-    {
-        context.Response.StatusCode =
-            StatusCodes.Status204NoContent;
-
-        return;
-    }
-
-    await next();
-});
-
-// ==========================================
-// 13. SWAGGER UI
+// 12. COMBINED SWAGGER UI
 // ==========================================
 
 app.UseSwaggerForOcelotUI(options =>
@@ -170,19 +136,19 @@ app.UseSwaggerForOcelotUI(options =>
 });
 
 // ==========================================
-// 14. CONTROLLERS
+// 13. CONTROLLERS
 // ==========================================
 
 app.MapControllers();
 
 // ==========================================
-// 15. OCELOT MIDDLEWARE
+// 14. OCELOT MIDDLEWARE
 // ==========================================
 
 await app.UseOcelot();
 
 // ==========================================
-// 16. RUN
+// 15. RUN APPLICATION
 // ==========================================
 
 app.Run();

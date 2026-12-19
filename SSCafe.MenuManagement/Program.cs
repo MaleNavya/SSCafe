@@ -1,9 +1,10 @@
 
-using Amazon.Extensions.NETCore.Setup;
+using Amazon;
+using Amazon.Runtime;
 using Amazon.S3;
 using Microsoft.EntityFrameworkCore;
-using SSCafe.MenuManagement.Infrastructure.Services;
 
+using SSCafe.MenuManagement.Infrastructure.Services;
 using SSCafe.MenuManagement.Application.Interfaces;
 using SSCafe.MenuManagement.Application.Services;
 using SSCafe.MenuManagement.Domain.Interfaces;
@@ -20,35 +21,40 @@ var builder = WebApplication.CreateBuilder(args);
 // 1. AWS S3 CONFIGURATION
 // ==========================================
 
-// Read AWS configuration from appsettings.json
-var awsRegion = builder.Configuration["AWS:Region"];
+// AWS S3 CONFIGURATION
 
-var bucketName = builder.Configuration[
-    "BucketSettings:BucketName"
-];
+var awsRegion = builder.Configuration["AWS:Region"];
+var bucketName = builder.Configuration["AWS:BucketName"];
+
+var awsAccessKey = builder.Configuration["AWS:AccessKey"];
+var awsSecretKey = builder.Configuration["AWS:SecretKey"];
 
 if (string.IsNullOrWhiteSpace(awsRegion))
 {
-    throw new InvalidOperationException(
-        "AWS Region is missing from configuration."
-    );
+    throw new Exception("AWS Region is missing.");
 }
 
 if (string.IsNullOrWhiteSpace(bucketName))
 {
-    throw new InvalidOperationException(
-        "AWS S3 BucketName is missing from configuration."
-    );
+    throw new Exception("AWS BucketName is missing.");
 }
 
-// Configure AWS default options
-builder.Services.AddDefaultAWSOptions(
-    builder.Configuration.GetAWSOptions()
+if (string.IsNullOrWhiteSpace(awsAccessKey) ||
+    string.IsNullOrWhiteSpace(awsSecretKey))
+{
+    throw new Exception("AWS credentials are missing.");
+}
+
+var credentials = new BasicAWSCredentials(
+    awsAccessKey,
+    awsSecretKey
 );
 
-// Register AWS S3 Client
-builder.Services.AddAWSService<IAmazonS3>();
+var region = RegionEndpoint.GetBySystemName(awsRegion);
 
+builder.Services.AddSingleton<IAmazonS3>(
+    new AmazonS3Client(credentials, region)
+);
 // ==========================================
 // 2. CONTROLLERS AND SWAGGER
 // ==========================================
@@ -137,8 +143,6 @@ builder.Services.AddScoped<
 // 6. REGISTER APPLICATION SERVICES
 // ==========================================
 
-// Menu Management Application Services
-
 builder.Services.AddScoped<MenuService>();
 
 builder.Services.AddScoped<HeroBannerService>();
@@ -152,21 +156,29 @@ builder.Services.AddScoped<AboutFeatureService>();
 builder.Services.AddScoped<BookATableService>();
 
 // ==========================================
-// 7. REGISTER AWS S3 SERVICE
+// 7. REGISTER EXISTING S3 SERVICE
 // ==========================================
 
-// S3Service is currently in Application.Services
 
-builder.Services.AddScoped<IS3Service, S3Service>();
+builder.Services.AddScoped<IFileStorageService, S3StorageService>();
 
 // ==========================================
-// 8. BUILD APPLICATION
+// 8. REGISTER FILE STORAGE SERVICE
+// ==========================================
+
+builder.Services.AddScoped<
+    IFileStorageService,
+    S3StorageService
+>();
+
+// ==========================================
+// 9. BUILD APPLICATION
 // ==========================================
 
 var app = builder.Build();
 
 // ==========================================
-// 9. TEST DATABASE CONNECTION
+// 10. TEST DATABASE CONNECTION
 // ==========================================
 
 using (var scope = app.Services.CreateScope())
@@ -200,7 +212,7 @@ using (var scope = app.Services.CreateScope())
 }
 
 // ==========================================
-// 10. SWAGGER CONFIGURATION
+// 11. SWAGGER CONFIGURATION
 // ==========================================
 
 app.UseSwagger();
@@ -216,7 +228,7 @@ app.UseSwaggerUI(options =>
 });
 
 // ==========================================
-// 11. MIDDLEWARE CONFIGURATION
+// 12. MIDDLEWARE CONFIGURATION
 // ==========================================
 
 app.UseRouting();
@@ -228,22 +240,21 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 // ==========================================
-// 12. ROOT URL REDIRECT TO SWAGGER
+// 13. ROOT URL
 // ==========================================
 
 app.MapGet("/", () =>
     Results.Redirect("/swagger/index.html")
 );
 
-
 // ==========================================
-// 13. MAP CONTROLLERS
+// 14. MAP CONTROLLERS
 // ==========================================
 
 app.MapControllers();
 
 // ==========================================
-// 14. RUN APPLICATION
+// 15. RUN APPLICATION
 // ==========================================
 
 app.Run();

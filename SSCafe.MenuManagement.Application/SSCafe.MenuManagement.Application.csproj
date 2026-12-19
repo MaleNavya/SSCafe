@@ -6,6 +6,12 @@
 		<Nullable>enable</Nullable>
 	</PropertyGroup>
 
+	<!-- ASP.NET Core Reference -->
+	<ItemGroup>
+		<FrameworkReference Include="Microsoft.AspNetCore.App" />
+		
+	</ItemGroup>
+
 	<!-- Project References -->
 	<ItemGroup>
 		<ProjectReference Include="..\SSCafe.MenuManagement.Domain\SSCafe.MenuManagement.Domain.csproj" />
