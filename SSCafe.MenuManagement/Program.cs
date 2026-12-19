@@ -3,6 +3,7 @@ using Amazon;
 using Amazon.Runtime;
 using Amazon.S3;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.OpenApi;
 
 using SSCafe.MenuManagement.Infrastructure.Services;
 using SSCafe.MenuManagement.Application.Interfaces;
@@ -10,7 +11,6 @@ using SSCafe.MenuManagement.Application.Services;
 using SSCafe.MenuManagement.Domain.Interfaces;
 using SSCafe.MenuManagement.Infrastructure.Repositories;
 
-using SSCafe.UserManagement.Application.Services;
 using SSCafe.UserManagement.Domain.Interfaces;
 using SSCafe.UserManagement.Infrastructure.Data;
 using SSCafe.UserManagement.Infrastructure.Repositories;
@@ -20,14 +20,8 @@ var builder = WebApplication.CreateBuilder(args);
 // ==========================================
 // 1. AWS S3 CONFIGURATION
 // ==========================================
-
-// AWS S3 CONFIGURATION
-
 var awsRegion = builder.Configuration["AWS:Region"];
 var bucketName = builder.Configuration["AWS:BucketName"];
-
-var awsAccessKey = builder.Configuration["AWS:AccessKey"];
-var awsSecretKey = builder.Configuration["AWS:SecretKey"];
 
 if (string.IsNullOrWhiteSpace(awsRegion))
 {
@@ -39,22 +33,15 @@ if (string.IsNullOrWhiteSpace(bucketName))
     throw new Exception("AWS BucketName is missing.");
 }
 
-if (string.IsNullOrWhiteSpace(awsAccessKey) ||
-    string.IsNullOrWhiteSpace(awsSecretKey))
-{
-    throw new Exception("AWS credentials are missing.");
-}
-
-var credentials = new BasicAWSCredentials(
-    awsAccessKey,
-    awsSecretKey
-);
-
 var region = RegionEndpoint.GetBySystemName(awsRegion);
 
 builder.Services.AddSingleton<IAmazonS3>(
-    new AmazonS3Client(credentials, region)
+    new AmazonS3Client(region)
 );
+
+
+
+
 // ==========================================
 // 2. CONTROLLERS AND SWAGGER
 // ==========================================
@@ -63,7 +50,14 @@ builder.Services.AddControllers();
 
 builder.Services.AddEndpointsApiExplorer();
 
-builder.Services.AddSwaggerGen();
+builder.Services.AddSwaggerGen(options =>
+{
+    options.SwaggerDoc("v1", new OpenApiInfo
+    {
+        Title = "SSCafe Menu Management API",
+        Version = "v1"
+    });
+});
 
 // ==========================================
 // 3. POSTGRESQL DATABASE CONFIGURATION
@@ -156,14 +150,7 @@ builder.Services.AddScoped<AboutFeatureService>();
 builder.Services.AddScoped<BookATableService>();
 
 // ==========================================
-// 7. REGISTER EXISTING S3 SERVICE
-// ==========================================
-
-
-builder.Services.AddScoped<IFileStorageService, S3StorageService>();
-
-// ==========================================
-// 8. REGISTER FILE STORAGE SERVICE
+// 7. REGISTER FILE STORAGE SERVICE
 // ==========================================
 
 builder.Services.AddScoped<
@@ -172,13 +159,13 @@ builder.Services.AddScoped<
 >();
 
 // ==========================================
-// 9. BUILD APPLICATION
+// 8. BUILD APPLICATION
 // ==========================================
 
 var app = builder.Build();
 
 // ==========================================
-// 10. TEST DATABASE CONNECTION
+// 9. TEST DATABASE CONNECTION
 // ==========================================
 
 using (var scope = app.Services.CreateScope())
@@ -212,7 +199,7 @@ using (var scope = app.Services.CreateScope())
 }
 
 // ==========================================
-// 11. SWAGGER CONFIGURATION
+// 10. SWAGGER CONFIGURATION
 // ==========================================
 
 app.UseSwagger();
@@ -228,7 +215,7 @@ app.UseSwaggerUI(options =>
 });
 
 // ==========================================
-// 12. MIDDLEWARE CONFIGURATION
+// 11. MIDDLEWARE CONFIGURATION
 // ==========================================
 
 app.UseRouting();
@@ -240,7 +227,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 // ==========================================
-// 13. ROOT URL
+// 12. ROOT URL
 // ==========================================
 
 app.MapGet("/", () =>
@@ -248,13 +235,13 @@ app.MapGet("/", () =>
 );
 
 // ==========================================
-// 14. MAP CONTROLLERS
+// 13. MAP CONTROLLERS
 // ==========================================
 
 app.MapControllers();
 
 // ==========================================
-// 15. RUN APPLICATION
+// 14. RUN APPLICATION
 // ==========================================
 
 app.Run();

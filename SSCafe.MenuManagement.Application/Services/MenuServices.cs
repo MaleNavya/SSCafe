@@ -2,7 +2,7 @@
 using SSCafe.UserManagement.Domain.Interfaces;
 using SSCafe.UserManagement.Application.DTOs;
 
-namespace SSCafe.UserManagement.Application.Services
+namespace SSCafe.MenuManagement.Application.Services
 {
     public class MenuService
     {

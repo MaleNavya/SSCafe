@@ -1,65 +1,100 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿
+using SSCafe.UserManagement.Domain.Entities;
+using SSCafe.UserManagement.Domain.Interfaces;
 using SSCafe.UserManagement.Application.DTOs;
-using SSCafe.UserManagement.Application.Services;
 
-namespace SSCafe.UserManagement.Controllers
+namespace SSCafe.UserManagement.Application.Services
 {
-    [Route("api/[controller]")]
-    [ApiController]
-    public class MenuController : ControllerBase
+    public class MenuService
     {
-        private readonly MenuService _service;
+        private readonly IMenuRepository _menuRepository;
 
-        public MenuController(MenuService service)
+        public MenuService(IMenuRepository menuRepository)
         {
-            _service = service;
+            _menuRepository = menuRepository;
         }
 
-        [HttpGet]
-        public async Task<IActionResult> Get()
+        public async Task<List<MenuDto>> GetAllMenus()
         {
-            return Ok(await _service.GetAllMenus());
+            var menus = await _menuRepository.GetAllMenus();
+
+            return menus.Select(m => new MenuDto
+            {
+                Id = m.Id,
+                Name = m.Name,
+                Description = m.Description ?? string.Empty,
+                Price = m.Price,
+                ImageUrl = m.ImageUrl ?? string.Empty
+            }).ToList();
         }
 
-        [HttpGet("{id:int}")]
-        public async Task<IActionResult> GetById(int id)
+        public async Task<MenuDto?> GetMenuById(int id)
         {
-            var menu = await _service.GetMenuById(id);
+            var menu = await _menuRepository.GetMenuById(id);
 
             if (menu == null)
-                return NotFound();
+                return null;
 
-            return Ok(menu);
+            return new MenuDto
+            {
+                Id = menu.Id,
+                Name = menu.Name,
+                Description = menu.Description ?? string.Empty,
+                Price = menu.Price,
+                ImageUrl = menu.ImageUrl ?? string.Empty
+            };
         }
 
-        [HttpPost]
-        public async Task<IActionResult> Add([FromBody] MenuDto dto)
+        public async Task<MenuDto> AddMenu(MenuDto menuDto)
         {
-            var menu = await _service.AddMenu(dto);
+            var menu = new Menu
+            {
+                Name = menuDto.Name,
+                Description = menuDto.Description,
+                Price = menuDto.Price,
+                ImageUrl = menuDto.ImageUrl
+            };
 
-            return Ok(menu);
+            var result = await _menuRepository.AddMenu(menu);
+
+            return new MenuDto
+            {
+                Id = result.Id,
+                Name = result.Name,
+                Description = result.Description ?? string.Empty,
+                Price = result.Price,
+                ImageUrl = result.ImageUrl ?? string.Empty
+            };
         }
 
-        [HttpPut("{id:int}")]
-        public async Task<IActionResult> Update(int id, [FromBody] MenuDto dto)
+        public async Task<MenuDto?> UpdateMenu(int id, MenuDto menuDto)
         {
-            var menu = await _service.UpdateMenu(id, dto);
+            var menu = new Menu
+            {
+                Name = menuDto.Name,
+                Description = menuDto.Description,
+                Price = menuDto.Price,
+                ImageUrl = menuDto.ImageUrl
+            };
 
-            if (menu == null)
-                return NotFound();
+            var updatedMenu = await _menuRepository.UpdateMenu(id, menu);
 
-            return Ok(menu);
+            if (updatedMenu == null)
+                return null;
+
+            return new MenuDto
+            {
+                Id = updatedMenu.Id,
+                Name = updatedMenu.Name,
+                Description = updatedMenu.Description ?? string.Empty,
+                Price = updatedMenu.Price,
+                ImageUrl = updatedMenu.ImageUrl ?? string.Empty
+            };
         }
 
-        [HttpDelete("{id:int}")]
-        public async Task<IActionResult> Delete(int id)
+        public async Task<bool> DeleteMenu(int id)
         {
-            var result = await _service.DeleteMenu(id);
-
-            if (!result)
-                return NotFound();
-
-            return Ok("Menu deleted successfully");
+            return await _menuRepository.DeleteMenu(id);
         }
     }
 }
