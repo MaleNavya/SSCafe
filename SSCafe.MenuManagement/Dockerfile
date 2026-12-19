@@ -18,8 +18,7 @@ WORKDIR /app
 
 COPY --from=build /app/publish .
 
-# Copy production Ocelot configuration
-COPY SSCafe.APIGateway/ocelot.production.json /app/ocelot.production.json
+COPY ["SSCafe.APIGateway/ocelot.production.json", "/app/ocelot.production.json"]
 
 ENV ASPNETCORE_URLS=http://+:10000
 
