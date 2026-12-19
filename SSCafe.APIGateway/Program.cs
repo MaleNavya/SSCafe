@@ -9,9 +9,7 @@ using System.Net;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// ==========================================
 // 1. PORT CONFIGURATION
-// ==========================================
 
 var port = Environment.GetEnvironmentVariable("PORT") ?? "5000";
 
@@ -24,9 +22,7 @@ else
     builder.WebHost.UseUrls($"http://localhost:{port}");
 }
 
-// ==========================================
-// 2. LOAD ENVIRONMENT-BASED OCELOT CONFIG
-// ==========================================
+// 2. LOAD OCELOT CONFIGURATION
 
 var ocelotConfigFile = builder.Environment.IsProduction()
     ? "ocelot.production.json"
@@ -38,39 +34,25 @@ builder.Configuration.AddJsonFile(
     reloadOnChange: true
 );
 
-// ==========================================
 // 3. SERVICES
-// ==========================================
 
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 
-// ==========================================
-// 4. SWAGGER FOR OCELOT
-// ==========================================
+builder.Services.AddSwaggerForOcelot(builder.Configuration);
 
-builder.Services.AddSwaggerForOcelot(
-    builder.Configuration
-);
-
-// ==========================================
-// 5. HTTP CLIENT CONFIGURATION
-// ==========================================
+// 4. HTTP CLIENT
 
 builder.Services.ConfigureHttpClientDefaults(http =>
 {
     http.ConfigureHttpClient(client =>
     {
         client.DefaultRequestVersion = HttpVersion.Version11;
-
-        client.DefaultVersionPolicy =
-            HttpVersionPolicy.RequestVersionExact;
+        client.DefaultVersionPolicy = HttpVersionPolicy.RequestVersionExact;
     });
 });
 
-// ==========================================
-// 6. CORS
-// ==========================================
+// 5. CORS
 
 builder.Services.AddCors(options =>
 {
@@ -88,9 +70,7 @@ builder.Services.AddCors(options =>
     });
 });
 
-// ==========================================
-// 7. FORWARDED HEADERS
-// ==========================================
+// 6. FORWARDED HEADERS
 
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
 {
@@ -102,53 +82,32 @@ builder.Services.Configure<ForwardedHeadersOptions>(options =>
     options.KnownProxies.Clear();
 });
 
-// ==========================================
-// 8. OCELOT
-// ==========================================
+// 7. OCELOT
 
 builder.Services.AddOcelot(builder.Configuration);
 
-// ==========================================
-// 9. BUILD APPLICATION
-// ==========================================
+// 8. BUILD
 
 var app = builder.Build();
 
-// ==========================================
-// 10. FORWARDED HEADERS
-// ==========================================
-
 app.UseForwardedHeaders();
-
-// ==========================================
-// 11. CORS
-// ==========================================
-
 app.UseCors("ReactClient");
 
-// ==========================================
-// 12. COMBINED SWAGGER UI
-// ==========================================
+// 9. COMBINED SWAGGER
 
 app.UseSwaggerForOcelotUI(options =>
 {
     options.PathToSwaggerGenerator = "/swagger/docs";
 });
 
-// ==========================================
-// 13. CONTROLLERS
-// ==========================================
+// 10. CONTROLLERS
 
 app.MapControllers();
 
-// ==========================================
-// 14. OCELOT MIDDLEWARE
-// ==========================================
+// 11. OCELOT MIDDLEWARE
 
 await app.UseOcelot();
 
-// ==========================================
-// 15. RUN APPLICATION
-// ==========================================
+// 12. RUN
 
 app.Run();
