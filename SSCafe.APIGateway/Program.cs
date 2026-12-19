@@ -92,9 +92,17 @@ var app = builder.Build();
 
 app.UseForwardedHeaders();
 app.UseCors("ReactClient");
-app.MapGet("/", () =>
+app.Use(async (context, next) =>
 {
-    return Results.Ok("SSCafe API Gateway is running!");
+    if (context.Request.Path == "/")
+    {
+        context.Response.StatusCode = 200;
+        context.Response.ContentType = "text/plain";
+        await context.Response.WriteAsync("SSCafe API Gateway is running!");
+        return;
+    }
+
+    await next();
 });
 
 // 9. COMBINED SWAGGER
