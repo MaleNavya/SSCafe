@@ -5,9 +5,9 @@ WORKDIR /src
 
 COPY . .
 
-RUN dotnet restore SSCafe.APIGateway/SSCafe.APIGateway.csproj
+RUN dotnet restore SSCafe.MenuManagement/SSCafe.MenuManagement.csproj
 
-RUN dotnet publish SSCafe.APIGateway/SSCafe.APIGateway.csproj \
+RUN dotnet publish SSCafe.MenuManagement/SSCafe.MenuManagement.csproj \
     -c Release \
     -o /app/publish \
     /p:UseAppHost=false
@@ -18,10 +18,8 @@ WORKDIR /app
 
 COPY --from=build /app/publish .
 
-COPY ["SSCafe.APIGateway/ocelot.production.json", "/app/ocelot.production.json"]
-
 ENV ASPNETCORE_URLS=http://+:10000
 
 EXPOSE 10000
 
-ENTRYPOINT ["dotnet", "SSCafe.APIGateway.dll"]
+ENTRYPOINT ["dotnet", "SSCafe.MenuManagement.dll"]
