@@ -60,10 +60,12 @@ builder.Services.AddCors(options =>
     {
         policy
             .WithOrigins(
-                "http://localhost:5173",
+             
+                 "http://localhost:5173",
                 "http://localhost:5174",
                 "http://localhost:5197",
-                "http://localhost:3000"
+                "http://localhost:3000",
+               " https://s-scafe-frontened-git-main-navyamale-5043.vercel.app"
             )
             .AllowAnyHeader()
             .AllowAnyMethod();
@@ -115,6 +117,7 @@ app.UseSwaggerForOcelotUI(options =>
 // 10. CONTROLLERS
 
 app.MapControllers();
+app.UseCors("AllowVercel");
 
 // 11. OCELOT MIDDLEWARE
 
