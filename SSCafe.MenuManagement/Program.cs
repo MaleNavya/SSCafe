@@ -1,6 +1,5 @@
 
 using Amazon;
-using Amazon.Runtime;
 using Amazon.S3;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi;
@@ -20,6 +19,7 @@ var builder = WebApplication.CreateBuilder(args);
 // ==========================================
 // 1. AWS S3 CONFIGURATION
 // ==========================================
+
 var awsRegion = builder.Configuration["AWS:Region"];
 var bucketName = builder.Configuration["AWS:BucketName"];
 
@@ -39,15 +39,11 @@ builder.Services.AddSingleton<IAmazonS3>(
     new AmazonS3Client(region)
 );
 
-
-
-
 // ==========================================
 // 2. CONTROLLERS AND SWAGGER
 // ==========================================
 
 builder.Services.AddControllers();
-
 builder.Services.AddEndpointsApiExplorer();
 
 builder.Services.AddSwaggerGen(options =>
@@ -103,60 +99,34 @@ builder.Services.AddCors(options =>
 
 builder.Services.AddScoped<IMenuRepository, MenuRepository>();
 
-builder.Services.AddScoped<
-    IHomeBannerRepository,
-    HomeBannerRepository
->();
+builder.Services.AddScoped<IHomeBannerRepository, HomeBannerRepository>();
 
-builder.Services.AddScoped<
-    IHeroBanner,
-    HeroBannerRepository
->();
+builder.Services.AddScoped<IHeroBanner, HeroBannerRepository>();
 
-builder.Services.AddScoped<
-    IReviewRepository,
-    ReviewRepository
->();
+builder.Services.AddScoped<IReviewRepository, ReviewRepository>();
 
-builder.Services.AddScoped<
-    IAboutRepository,
-    AboutRepository
->();
+builder.Services.AddScoped<IAboutRepository, AboutRepository>();
 
-builder.Services.AddScoped<
-    IAboutFeatureRepository,
-    AboutFeatureRepository
->();
+builder.Services.AddScoped<IAboutFeatureRepository, AboutFeatureRepository>();
 
-builder.Services.AddScoped<
-    IBookATableRepository,
-    BookATableRepository
->();
+builder.Services.AddScoped<IBookATableRepository, BookATableRepository>();
 
 // ==========================================
 // 6. REGISTER APPLICATION SERVICES
 // ==========================================
 
 builder.Services.AddScoped<MenuService>();
-
 builder.Services.AddScoped<HeroBannerService>();
-
 builder.Services.AddScoped<ReviewService>();
-
 builder.Services.AddScoped<AboutService>();
-
 builder.Services.AddScoped<AboutFeatureService>();
-
 builder.Services.AddScoped<BookATableService>();
 
 // ==========================================
 // 7. REGISTER FILE STORAGE SERVICE
 // ==========================================
 
-builder.Services.AddScoped<
-    IFileStorageService,
-    S3StorageService
->();
+builder.Services.AddScoped<IFileStorageService, S3StorageService>();
 
 // ==========================================
 // 8. BUILD APPLICATION
@@ -179,22 +149,16 @@ using (var scope = app.Services.CreateScope())
 
         if (connected)
         {
-            Console.WriteLine(
-                "PostgreSQL Connected Successfully!"
-            );
+            Console.WriteLine("PostgreSQL Connected Successfully!");
         }
         else
         {
-            Console.WriteLine(
-                "PostgreSQL Connection Failed!"
-            );
+            Console.WriteLine("PostgreSQL Connection Failed!");
         }
     }
     catch (Exception ex)
     {
-        Console.WriteLine(
-            "Database Connection Error: " + ex.Message
-        );
+        Console.WriteLine("Database Connection Error: " + ex.Message);
     }
 }
 
@@ -227,12 +191,13 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 // ==========================================
-// 12. ROOT URL
+// 12. ROOT URL - REDIRECT TO SWAGGER
 // ==========================================
 
 app.MapGet("/", () =>
-    Results.Redirect("/swagger/index.html")
-);
+{
+    return Results.Redirect("/swagger/index.html");
+});
 
 // ==========================================
 // 13. MAP CONTROLLERS
